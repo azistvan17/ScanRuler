@@ -104,7 +104,8 @@ export default {
   'settings.hints': '<b>Guided hints</b> — ring the control to press next, until you have been through a workspace twice. Switching it back on starts the guidance over.',
 
   'settings.agents': 'Agents',
-  'settings.agent.link': '<b>Local agent connection</b> — let an AI agent on this computer (Claude Code, Claude Desktop, Cursor …) drive this tab through its ScanRuler tools, the scanruler-mcp server. You watch every step here and can undo it. <b>Your data no longer stays on this computer:</b> what the agent reads — measurements, reports, pictures of the part, file names, notes — is processed by the agent and goes to its model’s provider, unless the model runs on this computer. ScanRuler itself sends nothing anywhere; the connection is to 127.0.0.1.',
+  'settings.agent.link': '<b>Local agent connection</b> — let an AI agent on this computer (Claude Code, Claude Desktop, Cursor …) drive this tab through its ScanRuler tools, the scanruler-mcp server. You watch every step here and can undo it. <b>Your data no longer stays on this computer:</b> what the agent reads — measurements, reports, pictures of the part, file names, notes — is processed by the agent and goes to its model’s provider, unless the model runs on this computer. ScanRuler itself sends nothing anywhere; the connection is to 127.0.0.1, unless you enter a host below — then it goes to that host, and whoever holds the token there can drive this tab.',
+  'settings.agent.host': 'Host (empty: this computer)',
   'settings.agent.port': 'Port',
   'settings.agent.token': 'Token',
   'settings.agent.status.off': 'Off.',
