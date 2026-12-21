@@ -13,7 +13,10 @@ saves carry the same number as `appVersion`. How a release is cut is in
   system document picker and handing exports to the share sheet. By finger
   the small keys are hit at full size, the top bar swipes sideways, and the
   instruction chip wraps instead of cutting its sentence off; Settings now
-  says how the view moves by finger. Nothing changes with a mouse.
+  says how the view moves by finger. Nothing changes with a mouse. The
+  shell draws edge to edge under a transparent status bar, and rotating
+  or folding resizes the instrument to the new edges without reloading
+  the scan.
 - **Flat walls stay flat beside rounded corners** (2026-12-20).
   When a mesh uses just two triangles per wall, the converter can now
   use the adjoining corner to keep a crisp bend between the walls.
