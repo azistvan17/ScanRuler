@@ -4,11 +4,17 @@ package io.github.azistvan17.scanruler;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
@@ -73,6 +79,15 @@ public class MainActivity extends Activity {
             "meshWorker-", "solidRetryWorker-", "reWorker-", "reHelperWorker-"
     };
 
+    // The chassis grey the page paints first (index.html, themes.xml): the
+    // strips behind the status and navigation bars, and the WebView's own
+    // surface while it resizes, are this colour and never black.
+    private static final int CHASSIS = Color.rgb(0xe7, 0xe6, 0xe1);
+    // The same chassis with the lights off (--chassis in styles.css,
+    // dark): the page tells the shell which one it is wearing.
+    private static final int CHASSIS_DARK = Color.rgb(0x1b, 0x1d, 0x20);
+
+    private FrameLayout root;
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
 
@@ -81,11 +96,26 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         // Measuring takes a while and both hands are on the part.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        drawEdgeToEdge();
 
         webView = new WebView(this);
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(webView);
+        webView.setBackgroundColor(CHASSIS);
+
+        // The insets land as padding on the root, not on the WebView: a
+        // WebView does not offset its page for its own padding, so the top
+        // bar would slide under the status bar. The root's chassis
+        // background is what shows through the transparent system bars.
+        root = new FrameLayout(this);
+        root.setBackgroundColor(CHASSIS);
+        root.addView(webView);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            applyInsets(view, insets);
+            return insets;
+        });
+        setContentView(root);
+        root.requestApplyInsets();
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -110,6 +140,116 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new ShellClient());
         webView.setWebChromeClient(new ShellChromeClient());
         webView.loadUrl(START_URL);
+    }
+
+    /**
+     * The window fills the display and the system bars are transparent
+     * over the chassis, instead of the black strip a foldable otherwise
+     * paints above an app that never claims the area. The page itself
+     * stays clear of the bars through the root's inset padding, so the
+     * top bar sits right below the status bar in either orientation.
+     * Dark bar icons: the chassis is light in the theme the shell paints.
+     */
+    private void drawEdgeToEdge() {
+        Window window = getWindow();
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 28) {
+            // The camera cutout is part of the chassis, not a black notch
+            // cut out of it, on the short edges either way the phone lies.
+            window.getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            // No scrim of the system's own behind the bars: the chassis is
+            // already the colour the page would paint there.
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
+        }
+        setLightBarIcons(true);
+    }
+
+    /** Dark icons on the light chassis, light icons on the dark one. */
+    private void setLightBarIcons(boolean light) {
+        Window window = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Fully qualified: the class is API 30, the shell runs from 26.
+            if (window.getInsetsController() != null) {
+                int lightBars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                window.getInsetsController().setSystemBarsAppearance(
+                        light ? lightBars : 0, lightBars);
+            }
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (light) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            window.getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
+    /**
+     * Pad the root by the system bars and the cutout, and by the keyboard
+     * while it is up, so the instrument always ends at the display's
+     * edges and never under a bar. This runs again on every rotation and
+     * fold, where the insets move to different edges.
+     */
+    private void applyInsets(View view, WindowInsets insets) {
+        int left;
+        int top;
+        int right;
+        int bottom;
+        if (Build.VERSION.SDK_INT >= 30) {
+            int barTypes = WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout();
+            left = insets.getInsets(barTypes).left;
+            top = insets.getInsets(barTypes).top;
+            right = insets.getInsets(barTypes).right;
+            bottom = Math.max(insets.getInsets(barTypes).bottom,
+                    insets.getInsets(WindowInsets.Type.ime()).bottom);
+        } else {
+            left = insets.getSystemWindowInsetLeft();
+            top = insets.getSystemWindowInsetTop();
+            right = insets.getSystemWindowInsetRight();
+            bottom = insets.getSystemWindowInsetBottom();
+        }
+        if (view.getPaddingLeft() != left || view.getPaddingTop() != top
+                || view.getPaddingRight() != right || view.getPaddingBottom() != bottom) {
+            view.setPadding(left, top, right, bottom);
+        }
+    }
+
+    /**
+     * Rotation and folding are handled here (configChanges in the
+     * manifest) so the loaded scan survives them. Handling the change
+     * means owing the layout a push: on a foldable the inset listener
+     * does not always re-fire for the new edges, and the WebView can
+     * keep measuring itself for the old ones, leaving the instrument
+     * short of the display's edge. Re-apply the insets, force the
+     * remeasure, and tell the page, whose canvas follows resize.
+     */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (root != null) {
+            root.requestApplyInsets();
+            root.requestLayout();
+        }
+        if (webView != null) {
+            webView.requestLayout();
+            webView.post(() -> {
+                webView.requestLayout();
+                webView.evaluateJavascript(
+                        "window.dispatchEvent(new Event('resize'))", null);
+            });
+        }
     }
 
     @Override
@@ -324,6 +464,21 @@ public class MainActivity extends Activity {
     private class AndroidBridge {
 
         private final Map<String, PendingExport> pending = new ConcurrentHashMap<>();
+
+        /** The page's chassis, light or dark: paint the bar strips to match. */
+        @JavascriptInterface
+        public void setDarkChassis(boolean dark) {
+            runOnUiThread(() -> {
+                int chassis = dark ? CHASSIS_DARK : CHASSIS;
+                if (root != null) {
+                    root.setBackgroundColor(chassis);
+                }
+                if (webView != null) {
+                    webView.setBackgroundColor(chassis);
+                }
+                setLightBarIcons(!dark);
+            });
+        }
 
         private class PendingExport {
             final String name;
