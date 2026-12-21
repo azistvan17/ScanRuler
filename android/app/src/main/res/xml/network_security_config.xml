@@ -1,11 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- Cleartext only to this device, for the optional agent connection
-     (ws://127.0.0.1). Everything else is HTTPS, and the app's own assets
-     never leave the APK. -->
+<!-- Cleartext is for the optional agent connection: ws://127.0.0.1 for an
+     agent on this device, or ws:// to a host the person entered in
+     Settings — their own machine on a private network or tailnet. The
+     pairing token is the only credential on that connection and plain
+     ws:// does not encrypt it, so it belongs on a network the person
+     trusts; a wss:// host is encrypted and needs no cleartext. The app's
+     own assets never leave the APK, and nothing else here fetches over
+     cleartext on purpose. Android's config cannot name a private address
+     range, so the permission is the base one, narrowed by the page: only
+     the bundled app runs in the WebView, and only its agent link, switched
+     on by hand, connects out. -->
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="false">localhost</domain>
-    </domain-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
