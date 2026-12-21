@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The page's end of the link to an AI agent, loaded once the link is
 // switched on (see agentLink.ts). With "Local agent connection" on
-// (Settings → Agents), the page connects to the agent's local server —
+// (Settings → Agents), the page connects to the agent's server —
 // scanruler-mcp, started by the agent — at ws://127.0.0.1:<port>/, presents
 // the pairing token, says which commands it has, and runs what the agent
 // sends, one command at a time, in front of the person, who can undo each
-// step. The connection is to this computer and nowhere else.
+// step. The connection is to this computer and nowhere else, unless the
+// person entered a host in Settings: then it goes to that host instead —
+// their own machine on a private network or tailnet, or a `wss://` address
+// behind TLS (this fork; see agentTarget). Whoever holds the pairing token
+// and answers there can drive this page and read what the agent reads, so
+// a plain `ws://` host belongs on a network the person trusts, never
+// exposed to the open internet.
 //
 // Before it opens the socket the page fetches the server's hello,
 // http://127.0.0.1:<port>/scanruler-mcp, marked as a request to this
@@ -68,18 +74,71 @@ export const nothingAnswers = (port: number): string =>
 export interface BridgeOptions {
   port: number
   token: string
+  /** Where the server is, as entered in Settings: empty for this computer.
+   *  See agentTarget. */
+  host?: string
   /** Makes the socket — a test's own, or the browser's. */
   socket?: (url: string) => WebSocket
-  /** Whether the server's hello answers — a test's own, or a fetch. */
-  reach?: (url: string) => Promise<boolean>
+  /** Whether the server's hello answers — a test's own, or a fetch. Told
+   *  whether the address is this computer, which the fetch marks. */
+  reach?: (url: string, loopback: boolean) => Promise<boolean>
   /** How long the hello may take before the link says the browser holds it. */
   slowMs?: number
 }
 
+/** Where the agent's server is, from the host as entered and the port:
+ *  the socket and hello addresses, and whether it is this computer.
+ *  Empty, `localhost` and the loopback addresses are this computer, as
+ *  before. Anything else is a host name or address, optionally written
+ *  `ws://host` or `wss://host` — the port stays the Settings port either
+ *  way, so a server behind TLS on 443 takes port 443 there. Null for a
+ *  value that is none of those: a path, a port in the host, credentials,
+ *  spaces. */
+export interface AgentTarget {
+  wsUrl: string
+  helloUrl: string
+  loopback: boolean
+  /** The host as shown to the person, `host:port`. */
+  label: string
+}
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+
+export function agentTarget(host: string | undefined, port: number): AgentTarget | null {
+  const entered = (host ?? '').trim()
+  if (!entered) {
+    return { wsUrl: `ws://127.0.0.1:${port}/`, helloUrl: `http://127.0.0.1:${port}/scanruler-mcp`, loopback: true, label: `127.0.0.1:${port}` }
+  }
+  const m = /^(?:(wss?):\/\/)?([A-Za-z0-9._-]+|\[[0-9A-Fa-f:]+\])\/?$/.exec(entered)
+  if (!m) return null
+  const scheme = m[1] ?? 'ws'
+  const name = m[2]
+  const loopback = LOOPBACK_HOSTS.has(name.toLowerCase())
+  const shown = name.startsWith('[') ? name : name.toLowerCase()
+  return {
+    wsUrl: `${scheme}://${shown}:${port}/`,
+    helloUrl: `${scheme === 'wss' ? 'https' : 'http'}://${shown}:${port}/scanruler-mcp`,
+    loopback,
+    label: `${shown}:${port}`,
+  }
+}
+
+/** What the link says while nothing answers at an entered host. */
+export const nothingAnswersAt = (label: string): string =>
+  `Nothing answers at ${label} yet. Is the agent's ScanRuler connector (scanruler-mcp) running there, ` +
+  'started for this page — its host opened to this device and this page’s origin allowed — ' +
+  'and is the address in Settings the one it gave you?'
+
 /** Fetch the server's hello as a request to this computer, which is what
  *  has the browser ask for the permission a hosted page needs. */
-const fetchHello = (url: string): Promise<boolean> =>
-  fetch(url, { cache: 'no-store', targetAddressSpace: 'loopback' } as RequestInit & { targetAddressSpace: string }).then(
+const fetchHello = (url: string, loopback = true): Promise<boolean> =>
+  fetch(url, {
+    cache: 'no-store',
+    // Only a request to this computer is marked as one; a request to an
+    // entered host is an ordinary cross-origin fetch, answered with the
+    // CORS header a server started for this page sends.
+    ...(loopback ? { targetAddressSpace: 'loopback' } : {}),
+  } as RequestInit & { targetAddressSpace?: string }).then(
     (r) => r.ok,
     () => false,
   )
@@ -115,7 +174,8 @@ const tabHidden = () => typeof document !== 'undefined' && document.visibilitySt
 
 /** Connect to the agent's server, and keep connecting while switched on.
  *  The returned function switches it off. */
-export function startBridge({ port, token, socket = (url) => new WebSocket(url), reach = fetchHello, slowMs = HELLO_SLOW_MS }: BridgeOptions): () => void {
+export function startBridge({ port, token, host, socket = (url) => new WebSocket(url), reach = fetchHello, slowMs = HELLO_SLOW_MS }: BridgeOptions): () => void {
+  const target = agentTarget(host, port)
   let stopped = false
   let ws: WebSocket | null = null
   let attempt = 0
@@ -172,6 +232,16 @@ export function startBridge({ port, token, socket = (url) => new WebSocket(url),
   }
 
   const connect = async () => {
+    if (!target) {
+      // No retry: the value itself is wrong, and editing it in Settings
+      // starts the link again.
+      useAgentLink.setState({
+        status: 'refused',
+        detail: `“${(host ?? '').trim()}” is not a host this page can connect to. Enter a host name or address, ` +
+          'optionally as wss://host for a server behind TLS, and the port separately — or leave the host empty for this computer.',
+      })
+      return
+    }
     // The app's commands come with the connection: a page no agent drives
     // carries none of them.
     const { registerCoreCommands } = await import('./core')
@@ -182,14 +252,16 @@ export function startBridge({ port, token, socket = (url) => new WebSocket(url),
     if (was !== 'refused' && was !== 'waiting') useAgentLink.setState({ status: 'waiting', detail: null })
     const stillWaiting = () => !stopped && useAgentLink.getState().status === 'waiting'
     const slow = setTimeout(() => {
-      if (stillWaiting()) useAgentLink.setState({ detail: BROWSER_ASKING })
+      // The browser-asking wait is a loopback one; a slow answer from an
+      // entered host is just a slow answer.
+      if (target.loopback && stillWaiting()) useAgentLink.setState({ detail: BROWSER_ASKING })
     }, slowMs)
-    const answered = onThisComputer() || (await reach(`http://127.0.0.1:${port}/scanruler-mcp`))
+    const answered = (target.loopback && onThisComputer()) || (await reach(target.helloUrl, target.loopback))
     clearTimeout(slow)
     if (stopped) return
     if (answered && useAgentLink.getState().detail === BROWSER_ASKING) useAgentLink.setState({ detail: null })
     if (!answered) {
-      const denied = typeof navigator !== 'undefined' && !!navigator.permissions && (await loopbackDenied())
+      const denied = target.loopback && typeof navigator !== 'undefined' && !!navigator.permissions && (await loopbackDenied())
       // The link may have been switched off while the browser answered; a
       // stopped link stays off rather than showing a refusal or retrying.
       if (stopped) return
@@ -198,11 +270,11 @@ export function startBridge({ port, token, socket = (url) => new WebSocket(url),
           status: 'refused',
           detail: 'The browser keeps this site from reaching apps on this computer — allow local network access for it in the site settings (the icon left of the address), then reload.',
         })
-      } else if (stillWaiting()) useAgentLink.setState({ detail: nothingAnswers(port) })
+      } else if (stillWaiting()) useAgentLink.setState({ detail: target.loopback ? nothingAnswers(port) : nothingAnswersAt(target.label) })
       timer = setTimeout(() => void connect(), retryDelay(attempt++))
       return
     }
-    const here = socket(`ws://127.0.0.1:${port}/`)
+    const here = socket(target.wsUrl)
     ws = here
     here.binaryType = 'arraybuffer'
     const read = decoder((message) => receive(message, here))
