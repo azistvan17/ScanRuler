@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.azistvan17.scanruler'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.azistvan17.scanruler'
+        // Android 8: the oldest WebView that reliably runs module workers
+        // and WebAssembly the way the app needs.
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        // The web app's version (package.json), then this shell's own count.
+        versionName '0.15.10-android1'
+    }
+
+    // The web assets are already compressed or incompressible (wasm, fonts,
+    // the sample scan); storing them as they are keeps the APK build quick.
+    aaptOptions {
+        noCompress 'wasm', 'woff2', '3mf', 'stl', 'ply', 'obj', 'step', 'zip'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The built web app is copied into src/main/assets/www by the workflow
+    // (or by hand, see ../README.md) and is not committed.
+    sourceSets {
+        main {
+            assets.srcDirs = ['src/main/assets']
+        }
+    }
+}
