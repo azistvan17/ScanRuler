@@ -21,12 +21,49 @@ import { useSupportAsk } from '../state/supportAskStore'
 import { useTaskActivity } from '../state/taskActivity'
 import type { SceneManager } from '../viewer/SceneManager'
 
+/** Hand a built file to the Android shell, in base64 chunks: a mesh can be
+ *  tens of megabytes, too much for one bridge call. The shell writes it to
+ *  its cache and the last chunk opens the share sheet. */
+const saveViaAndroid = async (bridge: ScanRulerAndroidBridge, name: string, blob: Blob) => {
+  const token = bridge.saveFileBegin(name, blob.type)
+  try {
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const CHUNK = 384 * 1024
+    for (let at = 0; at < bytes.length; at += CHUNK) {
+      let binary = ''
+      const slice = bytes.subarray(at, at + CHUNK)
+      for (let i = 0; i < slice.length; i += 8192) {
+        binary += String.fromCharCode(...slice.subarray(i, i + 8192))
+      }
+      bridge.saveFileChunk(token, btoa(binary))
+    }
+    bridge.saveFileEnd(token)
+  } catch (error) {
+    bridge.saveFileAbort(token)
+    throw error
+  }
+}
+
 /** Hand a built file to the browser. The link goes into the document for the
  *  length of the click — WebKit ignores `download` on an anchor that was never
  *  in the page — and the object URL outlives it by long enough for the
  *  download to start, then goes. The support card is asked for after the
- *  click, so the file never waits on it. */
+ *  click, so the file never waits on it.
+ *
+ *  Inside the Android shell (this fork's android/) there is no download to
+ *  start — a WebView ignores the anchor — so the file goes over the bridge
+ *  to the share sheet instead, and the support card is asked for once it
+ *  is on its way. */
 export const saveFile = (name: string, blob: Blob) => {
+  const bridge = typeof window !== 'undefined' ? window.ScanRulerAndroid : undefined
+  if (bridge) {
+    void saveViaAndroid(bridge, name, blob)
+      .then(() => useSupportAsk.getState().ask())
+      .catch((error: unknown) => {
+        useStore.getState().setError(msg('export.failed', { why: wordsOf(error) }))
+      })
+    return
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
