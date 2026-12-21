@@ -68,8 +68,11 @@ public class MainActivity extends Activity {
             "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; "
                     + "worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
                     + "img-src 'self' data: blob:; font-src 'self' data:; "
-                    + "connect-src 'self' https: data: blob: http://127.0.0.1:* "
-                    + "ws://127.0.0.1:* http://localhost:* ws://localhost:*; "
+                    // http:/ws: beyond loopback are the agent connection to
+                    // a host the person entered in Settings (bridge.ts);
+                    // the page itself is bundled, and navigation away from
+                    // it goes to the browser, never into this WebView.
+                    + "connect-src 'self' https: wss: data: blob: http: ws:; "
                     + "media-src 'self' blob:; object-src 'none'; base-uri 'self'; "
                     + "form-action 'self'; frame-ancestors 'none'";
     private static final String CSP_WORKER =
@@ -127,6 +130,15 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        // The agent connection to a host entered in Settings is plain
+        // ws:// unless that host is written wss:// — from this https page
+        // that is mixed content, which the WebView would otherwise turn
+        // away. The page is the bundled app and nothing else ever loads
+        // in here (links out go to the browser), and the connection is
+        // switched on by hand and presents the pairing token; a wss://
+        // host needs none of this and is the way over any network the
+        // person does not own.
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         // The info clips play when their card opens.
