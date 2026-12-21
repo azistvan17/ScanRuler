@@ -4851,3 +4851,51 @@ button:disabled:has(> .spinner) {
   stroke-width: 1;
   stroke-linejoin: round;
 }
+
+/* ================= touch (Android fork) ================= */
+
+/* A finger is not a cursor. On a coarse pointer the small keys keep their
+   drawn size but grow their hit area, the top bar says it scrolls, and the
+   instruction chip wraps instead of cutting its sentence off. Nothing here
+   changes how the app looks or measures with a mouse. */
+@media (pointer: coarse) {
+  /* The row already scrolls and fades its hidden end (see .top above);
+     this makes the swipe land on the row, not on the page behind it. */
+  .top {
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .top button,
+  .top a.iconbtn,
+  .modeswitch button {
+    min-height: 40px;
+  }
+
+  .modeswitch button {
+    min-width: 40px;
+    justify-content: center;
+  }
+
+  /* The dot is drawn 15 px across; hit it at 41. */
+  button.infodot::before {
+    inset: -13px;
+  }
+
+  button.infocard-close,
+  .modalhead button.x,
+  .sc-x,
+  .stagenote button.x {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* The instruction of the moment, whole: two lines at most, centred. */
+  .hintchip,
+  .warnchip {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
+}
