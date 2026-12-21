@@ -401,6 +401,9 @@ watchSpaceMouse(() => {
 const applyDark = (dark: boolean): void => {
   if (typeof document === 'undefined') return
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  // Inside the Android shell the strips behind the system bars are the
+  // shell's to paint; tell it which chassis the page is wearing.
+  if (typeof window !== 'undefined') window.ScanRulerAndroid?.setDarkChassis(dark)
 }
 applyDark(usePrefs.getState().dark)
 usePrefs.subscribe((s, prev) => {
