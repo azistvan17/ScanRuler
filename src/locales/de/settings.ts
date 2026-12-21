@@ -103,7 +103,8 @@ export default {
   'settings.hints': '<b>Geführte Hinweise</b> — umranden das Bedienelement, das als Nächstes dran ist, bis du einen Arbeitsbereich zweimal durchlaufen hast. Wieder einschalten beginnt die Anleitung von vorn.',
 
   'settings.agents': 'Agenten',
-  'settings.agent.link': '<b>Lokale Agentenverbindung</b> — lässt einen KI-Agenten auf diesem Computer (Claude Code, Claude Desktop, Cursor …) diesen Tab über seine ScanRuler-Werkzeuge steuern, den Server scanruler-mcp. Du siehst hier jeden Schritt und kannst ihn rückgängig machen. <b>Deine Daten bleiben dann nicht mehr auf diesem Computer:</b> Was der Agent liest — Messwerte, Berichte, Bilder des Bauteils, Dateinamen, Notizen —, wird vom Agenten verarbeitet und geht an den Anbieter seines Modells, es sei denn, das Modell läuft auf diesem Computer. ScanRuler selbst sendet nichts irgendwohin; die Verbindung geht an 127.0.0.1.',
+  'settings.agent.link': '<b>Lokale Agentenverbindung</b> — lässt einen KI-Agenten auf diesem Computer (Claude Code, Claude Desktop, Cursor …) diesen Tab über seine ScanRuler-Werkzeuge steuern, den Server scanruler-mcp. Du siehst hier jeden Schritt und kannst ihn rückgängig machen. <b>Deine Daten bleiben dann nicht mehr auf diesem Computer:</b> Was der Agent liest — Messwerte, Berichte, Bilder des Bauteils, Dateinamen, Notizen —, wird vom Agenten verarbeitet und geht an den Anbieter seines Modells, es sei denn, das Modell läuft auf diesem Computer. ScanRuler selbst sendet nichts irgendwohin; die Verbindung geht an 127.0.0.1, außer du trägst unten einen Host ein — dann geht sie an diesen Host, und wer dort das Token hat, kann diesen Tab steuern.',
+  'settings.agent.host': 'Host (leer: dieser Computer)',
   'settings.agent.port': 'Port',
   'settings.agent.token': 'Token',
   'settings.agent.status.off': 'Aus.',
