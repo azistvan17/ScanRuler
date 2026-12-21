@@ -7,6 +7,13 @@ saves carry the same number as `appVersion`. How a release is cut is in
 
 ## Unreleased
 
+- **An Android app** (2026-12-20, this fork).
+  The whole instrument, bundled into an APK that starts offline: the same
+  app in a plain WebView shell (`android/`), opening scans through the
+  system document picker and handing exports to the share sheet. By finger
+  the small keys are hit at full size, the top bar swipes sideways, and the
+  instruction chip wraps instead of cutting its sentence off; Settings now
+  says how the view moves by finger. Nothing changes with a mouse.
 - **Flat walls stay flat beside rounded corners** (2026-12-20).
   When a mesh uses just two triangles per wall, the converter can now
   use the adjoining corner to keep a crisp bend between the walls.
