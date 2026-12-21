@@ -1,11 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <resources>
     <!-- The chassis grey the page paints first (index.html), so the window
-         behind the WebView never flashes white. -->
+         behind the WebView never flashes white. The system bars are
+         transparent over that chassis (MainActivity draws edge to edge
+         and pads for the insets): a coloured bar of the theme's own is
+         what a foldable paints black when the window never claims the
+         area. Dark icons, because the chassis is light. -->
     <style name="Theme.ScanRuler" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#e7e6e1</item>
-        <item name="android:statusBarColor">#e7e6e1</item>
-        <item name="android:navigationBarColor">#e7e6e1</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
