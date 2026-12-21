@@ -314,6 +314,7 @@ export function SettingsModal() {
             ))}
           </select>
           <small className="navhint">{t.words(scheme.hint)}</small>
+          <small>{t('settings.nav.touch')}</small>
           <small>{t.rich('settings.nav.spacemouse')}</small>
         </div>
         {(puck !== null || puckSeen) && (
