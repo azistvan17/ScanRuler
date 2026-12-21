@@ -38,8 +38,20 @@ to the web app are the ones listed in `../CHANGELOG.md` under Unreleased.
   insets, forces the WebView to remeasure and tells the page, so the
   layout follows the display's new edges with the scan still loaded.
 - The `INTERNET` permission is only for opening a file from a link
-  (`?open=`) and the optional local agent connection; cleartext is allowed
-  to loopback only. Everything else is bundled and local.
+  (`?open=`) and the optional agent connection. That connection is to
+  127.0.0.1 unless a host is entered in Settings → Agents (android4):
+  then the app connects out to that host's scanruler-mcp — an agent on
+  another machine, over a private network or tailnet, or a `wss://`
+  address behind TLS — presenting the same pairing token. Whoever holds
+  the token and answers there can drive the app and read what the agent
+  reads, and plain `ws://` encrypts neither, so it belongs on a network
+  the owner trusts and never exposed to the open internet; `wss://`
+  needs no cleartext. The shell therefore allows mixed content and
+  cleartext for the bundled page (its only outbound connection is this
+  opt-in link; navigation away goes to the browser). The server side is
+  stock scanruler-mcp widened by hand: `SCANRULER_MCP_HOST` to listen
+  beyond loopback and `--allow-origin https://scanruler.local` to accept
+  this app's origin. Everything else is bundled and local.
 
 ## Building
 
@@ -83,4 +95,5 @@ raised whenever an APK goes out.
   over a removed previous one until a signing key is pinned. Still
   unchecked there: WebView/WASM behaviour under a large
   scan's memory, the document picker, the share sheet, and folding
-  mid-measurement.
+  mid-measurement. The android4 agent-host connection is likewise
+  untested on the device.
