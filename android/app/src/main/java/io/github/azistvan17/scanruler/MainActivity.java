@@ -139,6 +139,14 @@ public class MainActivity extends Activity {
         // host needs none of this and is the way over any network the
         // person does not own.
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // The shell is the app, not a browser, and says so. With the
+        // WebView's browser user agent, a free tunnel in front of the
+        // agent's server (Pinggy) answers the agent connection with its
+        // "caution" page instead of passing it through — the hello fetch
+        // and the socket alike — so the link waits forever. Nothing in
+        // the bundled page reads the user agent beyond telling a Mac
+        // keyboard from the rest, which this leaves alone.
+        settings.setUserAgentString("ScanRuler-Android");
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         // The info clips play when their card opens.
