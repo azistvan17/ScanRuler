@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Builds the Android shell (android/) around the web app and uploads the
+# debug APK. No wrapper jar is committed: setup-gradle provides Gradle, so
+# the repository stays free of a binary it cannot explain. Locally, any
+# Gradle 8.9+ with JDK 17+ and the Android SDK (platform 34) does the same;
+# `gradle -p android wrapper` once, if a wrapper is wanted there.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, android-fork]
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'plugins/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the web app
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Bundle it into the shell
+        run: |
+          rm -rf android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets/www
+          cp -r dist/. android/app/src/main/assets/www/
+          # Cloudflare's header rules; the shell sets the same headers itself.
+          rm -f android/app/src/main/assets/www/_headers
+          du -sh android/app/src/main/assets/www
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build the debug APK
+        run: gradle -p android assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scanruler-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
