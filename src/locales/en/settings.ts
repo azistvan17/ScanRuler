@@ -53,6 +53,7 @@ export default {
 
   'settings.navigation': 'Navigation',
   'settings.nav.scheme': 'Mouse controls',
+  'settings.nav.touch': 'By finger: one finger orbits, two fingers pinch to zoom and slide to pan, and a tap picks the feature.',
   'settings.nav.spacemouse': 'A <b>3Dconnexion SpaceMouse</b> works beside any of these, in Chrome and Edge: push or pull the puck to zoom, slide it to pan, tilt, twist and roll it to turn the part. It connects the first time you touch it, and drives the view the mouse was last over.',
   // How each scheme moves the view, under the picker.
   'nav.scheme.cnckitchen.hint': 'left-drag orbit · right-drag pan · scroll zoom',
