@@ -58,6 +58,7 @@ const ASK_STL_UNITS_KEY = 'scanruler.askstlunits'
 const SAVE_REVISIONS_KEY = 'scanruler.saverevisions'
 const AGENT_LINK_KEY = 'scanruler.agentlink'
 const AGENT_DATA_OK_KEY = 'scanruler.agentdataok'
+const AGENT_HOST_KEY = 'scanruler.agenthost'
 const AGENT_PORT_KEY = 'scanruler.agentport'
 const AGENT_TOKEN_KEY = 'scanruler.agenttoken'
 const SPACE_MOUSE_SPEED_KEY = 'scanruler.spacemouse.speed'
@@ -205,7 +206,12 @@ interface PrefsState {
   /** The connection was switched on before that was accepted: the warning is
    *  up, and nothing connects until it is answered. */
   agentDataAsking: boolean
-  /** The port on 127.0.0.1 that server listens on. */
+  /** Where that server is: empty for this computer (127.0.0.1, the usual
+   *  local agent), else a host the person entered — an address on their
+   *  own network or tailnet, or `wss://…` for one behind TLS. See
+   *  commands/bridge's agentTarget for what is taken. */
+  agentHost: string
+  /** The port on that host the server listens on. */
   agentPort: number
   /** The token it was started with, which the page presents. */
   agentToken: string
@@ -235,6 +241,7 @@ interface PrefsState {
   setStlUnits: (units: MeshUnits) => void
   setAgentLink: (on: boolean) => void
   answerAgentData: (ok: boolean) => void
+  setAgentHost: (host: string) => void
   setAgentPort: (port: number) => void
   setAgentToken: (token: string) => void
   setSpaceMouseSpeed: (speed: number) => void
@@ -267,6 +274,7 @@ export const usePrefs = create<PrefsState>()((set) => {
     agentLink: agentLinkStored && agentDataOk,
     agentDataOk,
     agentDataAsking: agentLinkStored && !agentDataOk,
+    agentHost: readAgent(AGENT_HOST_KEY) ?? '',
     agentPort: agentPortOf(readAgent(AGENT_PORT_KEY)),
     agentToken: readAgent(AGENT_TOKEN_KEY) ?? '',
     spaceMouseSpeed: spaceMouseSpeedOf(read(SPACE_MOUSE_SPEED_KEY)),
@@ -352,6 +360,11 @@ export const usePrefs = create<PrefsState>()((set) => {
       if (ok) write(AGENT_DATA_OK_KEY, '1')
       write(AGENT_LINK_KEY, ok ? '1' : '0')
       set({ agentDataOk: ok, agentLink: ok, agentDataAsking: false })
+    },
+    setAgentHost: (host) => {
+      const agentHost = host.trim()
+      writeAgent(AGENT_HOST_KEY, agentHost)
+      set({ agentHost })
     },
     setAgentPort: (port) => {
       const agentPort = agentPortOf(port)
