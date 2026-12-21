@@ -16,7 +16,10 @@ saves carry the same number as `appVersion`. How a release is cut is in
   says how the view moves by finger. Nothing changes with a mouse. The
   shell draws edge to edge under a transparent status bar, and rotating
   or folding resizes the instrument to the new edges without reloading
-  the scan.
+  the scan. The agent connection takes a host in Settings: empty is this
+  computer, as before; a host entered there — a private-network or
+  tailnet address, or `wss://…` behind TLS — lets an agent on another
+  machine drive the app, with the same pairing token.
 - **Flat walls stay flat beside rounded corners** (2026-12-20).
   When a mesh uses just two triangles per wall, the converter can now
   use the adjoining corner to keep a crisp bend between the walls.
