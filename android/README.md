@@ -75,7 +75,12 @@ raised whenever an APK goes out.
 - Checking on a real foldable: the first device check (Honor Magic V5,
   android1) found a black strip at the status bar and content that did
   not follow the display's edges after rotating unfolded; the
-  edge-to-edge and resize handling above is the fix, awaiting its
-  retest. Still unchecked there: WebView/WASM behaviour under a large
+  edge-to-edge and resize handling above is the fix. The android2 build
+  of that fix then reportedly did not open on the same phone, so
+  android3 makes every cosmetic window call fail-soft (the instrument
+  opens even if the dressing throws) and awaits its retest. Note the
+  CI debug key is regenerated per run, so each build must be installed
+  over a removed previous one until a signing key is pinned. Still
+  unchecked there: WebView/WASM behaviour under a large
   scan's memory, the document picker, the share sheet, and folding
   mid-measurement.
