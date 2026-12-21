@@ -30,8 +30,13 @@ to the web app are the ones listed in `../CHANGELOG.md` under Unreleased.
   browser the bridge is absent and the download works as before
   (`src/app/exports.ts`).
 - External links open in the browser. The screen stays on while measuring.
-  Folding or rotating does not reload the app (`configChanges` in the
-  manifest); the layout follows the new size.
+  The window draws edge to edge: the system bars are transparent over the
+  chassis grey and the root view pads for their insets (and the
+  keyboard's), so there is no black strip above the top bar. Folding or
+  rotating does not reload the app (`configChanges` in the manifest,
+  `fullSensor`, resizable); `onConfigurationChanged` re-applies the
+  insets, forces the WebView to remeasure and tells the page, so the
+  layout follows the display's new edges with the scan still loaded.
 - The `INTERNET` permission is only for opening a file from a link
   (`?open=`) and the optional local agent connection; cleartext is allowed
   to loopback only. Everything else is bundled and local.
@@ -67,6 +72,10 @@ raised whenever an APK goes out.
 
 - A release build with a signing key; the debug APK installs by sideload.
 - Play Store listing.
-- Checking on a real foldable: WebView/WASM behaviour, the document
-  picker, the share sheet, folding mid-measurement, and a large scan's
-  memory. The first CI build is the first real compile of this shell.
+- Checking on a real foldable: the first device check (Honor Magic V5,
+  android1) found a black strip at the status bar and content that did
+  not follow the display's edges after rotating unfolded; the
+  edge-to-edge and resize handling above is the fix, awaiting its
+  retest. Still unchecked there: WebView/WASM behaviour under a large
+  scan's memory, the document picker, the share sheet, and folding
+  mid-measurement.
