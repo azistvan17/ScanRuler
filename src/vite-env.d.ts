@@ -4,3 +4,17 @@
 /** `version` from package.json, substituted at build time by vite.config.ts.
  *  Read it through src/version.ts rather than here. */
 declare const __APP_VERSION__: string
+
+/** The Android shell's save bridge (android/ in this fork), present only
+ *  when the app runs inside it. A file goes over in base64 chunks and the
+ *  last one hands it to the share sheet; see app/exports.saveFile. */
+interface ScanRulerAndroidBridge {
+  saveFileBegin(name: string, mimeType: string): string
+  saveFileChunk(token: string, base64: string): void
+  saveFileEnd(token: string): void
+  saveFileAbort(token: string): void
+}
+
+interface Window {
+  ScanRulerAndroid?: ScanRulerAndroidBridge
+}
