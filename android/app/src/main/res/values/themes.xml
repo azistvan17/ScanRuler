@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <!-- The chassis grey the page paints first (index.html), so the window
+         behind the WebView never flashes white. -->
+    <style name="Theme.ScanRuler" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#e7e6e1</item>
+        <item name="android:statusBarColor">#e7e6e1</item>
+        <item name="android:navigationBarColor">#e7e6e1</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

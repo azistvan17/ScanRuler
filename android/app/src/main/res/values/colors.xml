@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <!-- The brand mark's blue (public/scanruler-mark.svg). -->
+    <color name="ic_launcher_background">#1877c0</color>
+</resources>
