@@ -151,29 +151,45 @@ public class MainActivity extends Activity {
      * Dark bar icons: the chassis is light in the theme the shell paints.
      */
     private void drawEdgeToEdge() {
-        Window window = getWindow();
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= 28) {
-            // The camera cutout is part of the chassis, not a black notch
-            // cut out of it, on the short edges either way the phone lies.
-            window.getAttributes().layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        // Cosmetic only: the instrument must open even if a vendor's
+        // window dressing throws (the android2 build reportedly did not
+        // open at all on the foldable it was made for). A failure here
+        // leaves the theme's bars, never a dead app.
+        try {
+            Window window = getWindow();
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 28) {
+                // The camera cutout is part of the chassis, not a black notch
+                // cut out of it, on the short edges either way the phone lies.
+                window.getAttributes().layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                // No scrim of the system's own behind the bars: the chassis is
+                // already the colour the page would paint there.
+                window.setStatusBarContrastEnforced(false);
+                window.setNavigationBarContrastEnforced(false);
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false);
+            }
+            setLightBarIcons(true);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "edge-to-edge dressing failed; opening anyway", e);
         }
-        if (Build.VERSION.SDK_INT >= 29) {
-            // No scrim of the system's own behind the bars: the chassis is
-            // already the colour the page would paint there.
-            window.setStatusBarContrastEnforced(false);
-            window.setNavigationBarContrastEnforced(false);
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false);
-        }
-        setLightBarIcons(true);
     }
 
     /** Dark icons on the light chassis, light icons on the dark one. */
     private void setLightBarIcons(boolean light) {
+        try {
+            setLightBarIconsOrThrow(light);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "bar icon dressing failed; carrying on", e);
+        }
+    }
+
+    private void setLightBarIconsOrThrow(boolean light) {
         Window window = getWindow();
         if (Build.VERSION.SDK_INT >= 30) {
             // Fully qualified: the class is API 30, the shell runs from 26.
@@ -202,6 +218,15 @@ public class MainActivity extends Activity {
      * fold, where the insets move to different edges.
      */
     private void applyInsets(View view, WindowInsets insets) {
+        try {
+            applyInsetsOrThrow(view, insets);
+        } catch (RuntimeException e) {
+            // Padding is cosmetic; a failure leaves the previous padding.
+            Log.w(TAG, "inset padding failed; carrying on", e);
+        }
+    }
+
+    private void applyInsetsOrThrow(View view, WindowInsets insets) {
         int left;
         int top;
         int right;
@@ -238,17 +263,21 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (root != null) {
-            root.requestApplyInsets();
-            root.requestLayout();
-        }
-        if (webView != null) {
-            webView.requestLayout();
-            webView.post(() -> {
+        try {
+            if (root != null) {
+                root.requestApplyInsets();
+                root.requestLayout();
+            }
+            if (webView != null) {
                 webView.requestLayout();
-                webView.evaluateJavascript(
-                        "window.dispatchEvent(new Event('resize'))", null);
-            });
+                webView.post(() -> {
+                    webView.requestLayout();
+                    webView.evaluateJavascript(
+                            "window.dispatchEvent(new Event('resize'))", null);
+                });
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "resize push failed; carrying on", e);
         }
     }
 
@@ -469,14 +498,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setDarkChassis(boolean dark) {
             runOnUiThread(() -> {
-                int chassis = dark ? CHASSIS_DARK : CHASSIS;
-                if (root != null) {
-                    root.setBackgroundColor(chassis);
+                try {
+                    int chassis = dark ? CHASSIS_DARK : CHASSIS;
+                    if (root != null) {
+                        root.setBackgroundColor(chassis);
+                    }
+                    if (webView != null) {
+                        webView.setBackgroundColor(chassis);
+                    }
+                    setLightBarIcons(!dark);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "chassis repaint failed; carrying on", e);
                 }
-                if (webView != null) {
-                    webView.setBackgroundColor(chassis);
-                }
-                setLightBarIcons(!dark);
             });
         }
 
