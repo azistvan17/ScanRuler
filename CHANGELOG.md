@@ -19,7 +19,10 @@ saves carry the same number as `appVersion`. How a release is cut is in
   the scan. The agent connection takes a host in Settings: empty is this
   computer, as before; a host entered there — a private-network or
   tailnet address, or `wss://…` behind TLS — lets an agent on another
-  machine drive the app, with the same pairing token.
+  machine drive the app, with the same pairing token. The shell names
+  itself `ScanRuler-Android` instead of a browser, so a free tunnel in
+  front of the agent's server passes the connection through rather than
+  answering it with a caution page.
 - **Flat walls stay flat beside rounded corners** (2026-12-20).
   When a mesh uses just two triangles per wall, the converter can now
   use the adjoining corner to keep a crisp bend between the walls.
