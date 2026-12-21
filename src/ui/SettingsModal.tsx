@@ -125,6 +125,8 @@ export function SettingsModal() {
   const setHintsOn = useHintPrefs((s) => s.setOn)
   const agentLink = usePrefs((s) => s.agentLink)
   const setAgentLink = usePrefs((s) => s.setAgentLink)
+  const agentHost = usePrefs((s) => s.agentHost)
+  const setAgentHost = usePrefs((s) => s.setAgentHost)
   const agentPort = usePrefs((s) => s.agentPort)
   const setAgentPort = usePrefs((s) => s.setAgentPort)
   const agentToken = usePrefs((s) => s.agentToken)
@@ -490,6 +492,18 @@ export function SettingsModal() {
           <span>{t.rich('settings.agent.link')}</span>
         </label>
         <div className="setting">
+          <label htmlFor="agenthost">{t('settings.agent.host')}</label>
+          <input
+            id="agenthost"
+            data-test="agent-host"
+            type="text"
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            placeholder="127.0.0.1"
+            value={agentHost}
+            onChange={(e) => setAgentHost(e.target.value)}
+          />
           <label htmlFor="agentport">{t('settings.agent.port')}</label>
           <NumberInput
             id="agentport"
