@@ -1468,6 +1468,7 @@ function Workbench() {
   // The agent connection, while it is switched on — see commands/bridge. A
   // pairing link in the address switches it on first.
   const agentLink = usePrefs((s) => s.agentLink)
+  const agentHost = usePrefs((s) => s.agentHost)
   const agentPort = usePrefs((s) => s.agentPort)
   const agentToken = usePrefs((s) => s.agentToken)
   useEffect(() => {
@@ -1479,13 +1480,13 @@ function Workbench() {
     let stop: (() => void) | null = null
     let dropped = false
     void import('./commands/bridge').then(({ startBridge }) => {
-      if (!dropped) stop = startBridge({ port: agentPort, token: agentToken })
+      if (!dropped) stop = startBridge({ host: agentHost, port: agentPort, token: agentToken })
     })
     return () => {
       dropped = true
       stop?.()
     }
-  }, [agentLink, agentPort, agentToken])
+  }, [agentLink, agentHost, agentPort, agentToken])
 
   const handleCopy = () => {
     const store = useStore.getState()
