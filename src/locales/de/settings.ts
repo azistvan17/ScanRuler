@@ -53,6 +53,7 @@ export default {
 
   'settings.navigation': 'Navigation',
   'settings.nav.scheme': 'Maussteuerung',
+  'settings.nav.touch': 'Mit dem Finger: ein Finger dreht, zwei Finger zoomen und verschieben, und ein Tippen wählt die Fläche.',
   'settings.nav.spacemouse': 'Eine <b>3Dconnexion SpaceMouse</b> funktioniert neben jeder davon, in Chrome und Edge: Drück oder zieh die Kappe zum Zoomen, schieb sie zum Verschieben, kipp, dreh und roll sie, um das Bauteil zu drehen. Sie verbindet sich, sobald du sie zum ersten Mal berührst, und steuert die Ansicht, über der die Maus zuletzt war.',
   'nav.scheme.cnckitchen.hint': 'Links ziehen: drehen · rechts ziehen: verschieben · Mausrad: zoomen',
   'nav.scheme.fusion.hint': 'Umschalt+Mitte: drehen · Mitte: verschieben · Mausrad: zoomen (hoch = heraus)',
