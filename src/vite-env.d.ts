@@ -9,6 +9,9 @@ declare const __APP_VERSION__: string
  *  when the app runs inside it. A file goes over in base64 chunks and the
  *  last one hands it to the share sheet; see app/exports.saveFile. */
 interface ScanRulerAndroidBridge {
+  /** The chassis the page is wearing, so the shell paints the strips
+   *  behind the system bars the same colour (state/prefsStore). */
+  setDarkChassis(dark: boolean): void
   saveFileBegin(name: string, mimeType: string): string
   saveFileChunk(token: string, base64: string): void
   saveFileEnd(token: string): void
