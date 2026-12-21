@@ -3,8 +3,9 @@
 
     <!-- The app itself is bundled and works offline. INTERNET is for the
          two things that reach out on purpose: opening a file from a link
-         (?open=) and the optional local agent connection to 127.0.0.1.
-         Cleartext is allowed to loopback only (network_security_config). -->
+         (?open=) and the optional agent connection — to 127.0.0.1, or to
+         a host entered in Settings. See network_security_config for the
+         cleartext that connection may use. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="@string/app_name"
