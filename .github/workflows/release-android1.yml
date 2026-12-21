@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# One-off: move the APK from Android APK build #1 into a GitHub Release.
+name: Release android1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download APK artifact from build #1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 50715142166 --repo ${{ github.repository }} --name scanruler-android-debug-apk --dir apk
+          ls -la apk
+          mv apk/app-debug.apk apk/scanruler-0.15.10-android1.apk
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ScanRuler Android fork (based on ScanRuler 0.15.10).
+
+          The whole instrument, bundled into an APK that starts offline: the same
+          app in a plain WebView shell, opening scans through the system document
+          picker and handing exports to the share sheet. By finger the small keys
+          are hit at full size, the top bar swipes sideways, and the instruction
+          chip wraps instead of cutting its sentence off.
+
+          Debug-signed APK, sideload only. Source: android-fork branch of this fork.
+          NOTES
+          gh release create android1 apk/scanruler-0.15.10-android1.apk \
+            --repo ${{ github.repository }} \
+            --target android-fork \
+            --title "ScanRuler Android (fork, 0.15.10 base)" \
+            --notes-file notes.md
