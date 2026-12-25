@@ -31,6 +31,7 @@ import {
   type SpaceMouseAxisId,
 } from '../viewer/spaceMouse'
 import { VIEW_THEMES, themeById } from '../viewer/viewThemes'
+import { CopyButton } from './CopyButton'
 import { useModal } from './modalFocus'
 import { NumberInput } from './NumberField'
 
@@ -83,11 +84,29 @@ function BetaWorkspaces() {
   )
 }
 
+/** One value to copy into NodeLLM, labelled with NodeLLM's own field name
+ *  so the two screens line up word for word. */
+function NodeLlmField({ label, value, test }: { label: string; value: string; test: string }) {
+  const t = useT()
+  return (
+    <div className="nodellm-field">
+      <span>{label}</span>
+      <input data-test={test} type="text" readOnly spellCheck={false} value={value} onFocus={(e) => e.target.select()} />
+      <CopyButton label={t('shell.copy')} className="ghost" onCopy={() => void navigator.clipboard?.writeText(value)} />
+    </div>
+  )
+}
+
 /** The Android shell's own MCP server (this fork), when it is running:
- *  what a model app on the same phone is given, and the pairing filled in
- *  with one press. Nothing in a browser, where the bridge is absent. */
+ *  the whole NodeLLM setup as numbered steps, each value copy-ready under
+ *  the name NodeLLM's Administration → MCP form gives it. Nothing in a
+ *  browser, where the bridge is absent. */
 function OnPhoneMcp() {
   const t = useT()
+  const agentLink = usePrefs((s) => s.agentLink)
+  const agentHost = usePrefs((s) => s.agentHost)
+  const agentPort = usePrefs((s) => s.agentPort)
+  const agentToken = usePrefs((s) => s.agentToken)
   const setAgentHost = usePrefs((s) => s.setAgentHost)
   const setAgentPort = usePrefs((s) => s.setAgentPort)
   const setAgentToken = usePrefs((s) => s.setAgentToken)
@@ -101,21 +120,60 @@ function OnPhoneMcp() {
     }
   })()
   if (!info) return null
+  const paired = agentLink && agentHost === '' && agentPort === info.pagePort && agentToken === info.token
   return (
-    <div className="setting">
-      <small>{t.rich('settings.agent.onphone', { url: info.url, fingerprint: info.fingerprint })}</small>
-      <button
-        type="button"
-        data-test="agent-onphone-pair"
-        onClick={() => {
-          setAgentHost('')
-          setAgentPort(info.pagePort)
-          setAgentToken(info.token)
-          setAgentLink(true)
-        }}
-      >
-        {t('settings.agent.onphone.use')}
-      </button>
+    <div className="nodellm-setup" data-test="agent-nodellm-setup">
+      <b>{t('settings.agent.onphone.title')}</b>
+      <small>{t('settings.agent.onphone.intro')}</small>
+      <ol>
+        <li>
+          <span>{t('settings.agent.onphone.step1')}</span>{' '}
+          <button
+            type="button"
+            data-test="agent-onphone-pair"
+            onClick={() => {
+              setAgentHost('')
+              setAgentPort(info.pagePort)
+              setAgentToken(info.token)
+              setAgentLink(true)
+            }}
+          >
+            {t('settings.agent.onphone.use')}
+          </button>{' '}
+          {paired && <b data-test="agent-onphone-paired">{t('settings.agent.onphone.done')}</b>}
+        </li>
+        <li>
+          <span>{t('settings.agent.onphone.step2')}</span>
+          <NodeLlmField label={t('settings.agent.onphone.field.name')} value="ScanRuler" test="agent-nodellm-name" />
+          <NodeLlmField label={t('settings.agent.onphone.field.url')} value={info.url} test="agent-nodellm-url" />
+          <NodeLlmField label={t('settings.agent.onphone.field.token')} value={info.token} test="agent-nodellm-token" />
+          <NodeLlmField
+            label={t('settings.agent.onphone.field.trust')}
+            value={t('settings.agent.onphone.value.trust')}
+            test="agent-nodellm-trust"
+          />
+          <NodeLlmField
+            label={t('settings.agent.onphone.field.fingerprint')}
+            value={info.fingerprint}
+            test="agent-nodellm-fingerprint"
+          />
+          <small>{t('settings.agent.onphone.fingerprint.note')}</small>
+          <NodeLlmField
+            label={t('settings.agent.onphone.field.unencrypted')}
+            value={t('settings.agent.onphone.value.unencrypted')}
+            test="agent-nodellm-unencrypted"
+          />
+        </li>
+        <li>{t.rich('settings.agent.onphone.step3')}</li>
+        <li>
+          <span>{t('settings.agent.onphone.step4')}</span>
+          <NodeLlmField
+            label={t('settings.agent.onphone.field.prompt')}
+            value={t('settings.agent.onphone.value.prompt')}
+            test="agent-nodellm-prompt"
+          />
+        </li>
+      </ol>
     </div>
   )
 }
@@ -519,6 +577,7 @@ export function SettingsModal() {
         </label>
 
         <h3>{t('settings.agents')}</h3>
+        <OnPhoneMcp />
         <label className="checkrow settings-check">
           <input
             type="checkbox"
@@ -575,8 +634,6 @@ export function SettingsModal() {
             {link.detail ?? t.rich('settings.agent.pair')}
           </small>
         </div>
-
-        <OnPhoneMcp />
 
         <BetaWorkspaces />
 
