@@ -43,6 +43,7 @@ import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.security.cert.Certificate;
+import java.security.spec.ECGenParameterSpec;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
@@ -220,22 +221,32 @@ public class MainActivity extends Activity {
     /** The keystore certificate's TLS factory, making the key on first
      *  use, and its SHA-256 fingerprint for the client to pin. */
     private SSLServerSocketFactory localMcpTls() throws Exception {
-        String alias = "scanruler-local-mcp";
+        // EC, not RSA: TLS 1.3 signs the handshake with RSA-PSS only, and
+        // Conscrypt signs precomputed digests (NONEwithECDSA), so an RSA
+        // keystore key restricted to PKCS#1/SHA-256 cannot complete the
+        // handshake at all — the client saw SSLHandshakeException before
+        // the pin was ever compared. DIGEST_NONE lets Conscrypt hand the
+        // keystore the digest it already made; DIGEST_SHA256 covers the
+        // certificate's own signature. The android6 RSA key is deleted so
+        // the key manager cannot pick it, and the fingerprint changes.
+        String alias = "scanruler-local-mcp-ec";
         KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
+        if (keyStore.containsAlias("scanruler-local-mcp")) {
+            keyStore.deleteEntry("scanruler-local-mcp");
+        }
         if (!keyStore.containsAlias(alias)) {
             Calendar until = Calendar.getInstance();
             until.add(Calendar.YEAR, 10);
             KeyPairGenerator generator = KeyPairGenerator.getInstance(
-                    KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore");
+                    KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
             generator.initialize(new KeyGenParameterSpec.Builder(
                     alias, KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY)
-                    .setKeySize(2048)
-                    .setDigests(KeyProperties.DIGEST_SHA256)
-                    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
+                    .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                    .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
                     .setCertificateSubject(new X500Principal("CN=127.0.0.1"))
                     .setCertificateSerialNumber(BigInteger.ONE)
-                    .setCertificateNotBefore(new Date())
+                    .setCertificateNotBefore(new Date(System.currentTimeMillis() - 300_000))
                     .setCertificateNotAfter(until.getTime())
                     .build());
             generator.generateKeyPair();
