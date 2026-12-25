@@ -83,6 +83,43 @@ function BetaWorkspaces() {
   )
 }
 
+/** The Android shell's own MCP server (this fork), when it is running:
+ *  what a model app on the same phone is given, and the pairing filled in
+ *  with one press. Nothing in a browser, where the bridge is absent. */
+function OnPhoneMcp() {
+  const t = useT()
+  const setAgentHost = usePrefs((s) => s.setAgentHost)
+  const setAgentPort = usePrefs((s) => s.setAgentPort)
+  const setAgentToken = usePrefs((s) => s.setAgentToken)
+  const setAgentLink = usePrefs((s) => s.setAgentLink)
+  const info = (() => {
+    try {
+      const raw = window.ScanRulerAndroid?.localMcpInfo()
+      return raw ? (JSON.parse(raw) as { url: string; token: string; pagePort: number; fingerprint: string }) : null
+    } catch {
+      return null
+    }
+  })()
+  if (!info) return null
+  return (
+    <div className="setting">
+      <small>{t.rich('settings.agent.onphone', { url: info.url, fingerprint: info.fingerprint })}</small>
+      <button
+        type="button"
+        data-test="agent-onphone-pair"
+        onClick={() => {
+          setAgentHost('')
+          setAgentPort(info.pagePort)
+          setAgentToken(info.token)
+          setAgentLink(true)
+        }}
+      >
+        {t('settings.agent.onphone.use')}
+      </button>
+    </div>
+  )
+}
+
 export function SettingsModal() {
   const open = usePrefs((s) => s.settingsOpen)
   const close = usePrefs((s) => s.openSettings)
@@ -538,6 +575,8 @@ export function SettingsModal() {
             {link.detail ?? t.rich('settings.agent.pair')}
           </small>
         </div>
+
+        <OnPhoneMcp />
 
         <BetaWorkspaces />
 
