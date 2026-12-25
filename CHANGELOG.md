@@ -22,7 +22,12 @@ saves carry the same number as `appVersion`. How a release is cut is in
   machine drive the app, with the same pairing token. The shell names
   itself `ScanRuler-Android` instead of a browser, so a free tunnel in
   front of the agent's server passes the connection through rather than
-  answering it with a caution page.
+  answering it with a caution page. The shell also runs the MCP server
+  itself on the phone (android6): a model running on the same phone
+  reaches ScanRuler over loopback HTTPS — certificate pinned by the
+  fingerprint Settings → Agents shows, the pairing token as its access
+  token — and the page pairs with its own shell in one press, so nothing
+  leaves the device.
 - **Flat walls stay flat beside rounded corners** (2026-12-20).
   When a mesh uses just two triangles per wall, the converter can now
   use the adjoining corner to keep a crisp bend between the walls.
