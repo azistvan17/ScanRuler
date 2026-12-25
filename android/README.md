@@ -57,9 +57,13 @@ to the web app are the ones listed in `../CHANGELOG.md` under Unreleased.
   NodeLLM, say — reaches ScanRuler over loopback with nothing leaving the
   device. Two listeners, 127.0.0.1 only. Port 7317 is the page's end,
   plain HTTP/WebSocket exactly as scanruler-mcp serves it, so the page
-  connects to its own shell when the agent connection is switched on with
-  the pairing Settings → Agents shows ("Pair with the on-phone MCP"
-  fills host, port and token in). Port 7318 is the model's end: MCP over
+  connects to its own shell when the agent connection is switched on from
+  the NodeLLM setup card at the top of Settings → Agents: numbered steps
+  in order, every value copy-ready under the field name NodeLLM's
+  Administration → MCP form gives it (Server name, Server URL, Access
+  token, Certificate trust pinned, the 64-character fingerprint with no
+  colons or spaces, unencrypted connection off), then Add server →
+  Refresh servers → Enable server and the tools to tick. Port 7318 is the model's end: MCP over
   Streamable HTTP at `https://127.0.0.1:7318/mcp`, stateless, the compact
   tool list a small local model can carry (`scanruler_status`,
   `scanruler_tools`, `scanruler_batch`, and the picture commands; every
