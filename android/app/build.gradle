@@ -13,9 +13,9 @@ android {
         // and WebAssembly the way the app needs.
         minSdk 26
         targetSdk 34
-        versionCode 6
+        versionCode 7
         // The web app's version (package.json), then this shell's own count.
-        versionName '0.15.10-android6'
+        versionName '0.15.10-android7'
     }
 
     // The web assets are already compressed or incompressible (wasm, fonts,
