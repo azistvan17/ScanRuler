@@ -114,6 +114,8 @@ export default {
   'settings.agent.status.connected.version': 'Connected to the agent (scanruler-mcp {version}).',
   'settings.agent.status.refused': 'Turned away by the agent.',
   'settings.agent.pair': '<code>npx -y scanruler-mcp@latest --pair</code> prints the port and the token, and a link that fills them in.',
+  'settings.agent.onphone': '<b>On-phone MCP</b> — this app also runs the MCP server itself, on this phone only, so a model running here (NodeLLM, say) can drive ScanRuler with nothing leaving the device. Add <code>{url}</code> in the model app as an external MCP server, with the token below as its access token and the certificate pinned by this fingerprint: <code>{fingerprint}</code>',
+  'settings.agent.onphone.use': 'Pair with the on-phone MCP',
 
   'settings.beta': 'Beta',
   'settings.beta.workspace': '<b>{name}</b> — {what}. A workspace still in beta: it may change, and work done in it may not open the same in a later version. Off, a project made with it keeps that work, untouched.',
