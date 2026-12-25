@@ -4,6 +4,9 @@ package io.github.azistvan17.scanruler;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -33,11 +36,23 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.security.cert.Certificate;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLServerSocketFactory;
+import javax.security.auth.x500.X500Principal;
 
 /**
  * The Android shell: one WebView running the bundled web app, offline.
@@ -93,6 +108,9 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
+    private LocalMcpServer localMcp;
+    private String localMcpToken;
+    private String localMcpFingerprint;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -159,7 +177,82 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new AndroidBridge(), "ScanRulerAndroid");
         webView.setWebViewClient(new ShellClient());
         webView.setWebChromeClient(new ShellChromeClient());
+        startLocalMcp();
         webView.loadUrl(START_URL);
+    }
+
+    /**
+     * The on-phone MCP server (LocalMcpServer): a model running on this
+     * phone reaches ScanRuler over loopback HTTPS, and the page connects
+     * to the same server over loopback WebSocket once the person switches
+     * the agent connection on with the pairing Settings shows. The token
+     * is made once and kept in the app's preferences; the certificate is
+     * made once in the Android keystore, self-signed, and pinned by the
+     * client by its fingerprint — an Android MCP client may refuse
+     * cleartext even to 127.0.0.1, and no CA signs for loopback. Fail-soft
+     * like the window dressing: a server that cannot start (the port held
+     * by a scanruler-mcp relayed in, say) never keeps the instrument from
+     * opening, and Settings then shows no on-phone pairing.
+     */
+    private void startLocalMcp() {
+        try {
+            SharedPreferences prefs = getSharedPreferences("local-mcp", MODE_PRIVATE);
+            localMcpToken = prefs.getString("token", null);
+            if (localMcpToken == null) {
+                byte[] raw = new byte[24];
+                new SecureRandom().nextBytes(raw);
+                localMcpToken = Base64.encodeToString(raw,
+                        Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
+                prefs.edit().putString("token", localMcpToken).apply();
+            }
+            SSLServerSocketFactory tls = localMcpTls();
+            localMcp = new LocalMcpServer(localMcpToken,
+                    ExportProvider.exportsDir(getCacheDir()),
+                    line -> Log.i(TAG, line), tls);
+            localMcp.start();
+        } catch (Exception e) {
+            Log.w(TAG, "on-phone MCP did not start; opening anyway", e);
+            localMcp = null;
+            localMcpFingerprint = null;
+        }
+    }
+
+    /** The keystore certificate's TLS factory, making the key on first
+     *  use, and its SHA-256 fingerprint for the client to pin. */
+    private SSLServerSocketFactory localMcpTls() throws Exception {
+        String alias = "scanruler-local-mcp";
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (!keyStore.containsAlias(alias)) {
+            Calendar until = Calendar.getInstance();
+            until.add(Calendar.YEAR, 10);
+            KeyPairGenerator generator = KeyPairGenerator.getInstance(
+                    KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore");
+            generator.initialize(new KeyGenParameterSpec.Builder(
+                    alias, KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY)
+                    .setKeySize(2048)
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
+                    .setCertificateSubject(new X500Principal("CN=127.0.0.1"))
+                    .setCertificateSerialNumber(BigInteger.ONE)
+                    .setCertificateNotBefore(new Date())
+                    .setCertificateNotAfter(until.getTime())
+                    .build());
+            generator.generateKeyPair();
+        }
+        Certificate certificate = keyStore.getCertificate(alias);
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(certificate.getEncoded());
+        StringBuilder fingerprint = new StringBuilder();
+        for (byte b : digest) {
+            fingerprint.append(String.format("%02x", b));
+        }
+        localMcpFingerprint = fingerprint.toString();
+        KeyManagerFactory keys = KeyManagerFactory.getInstance(
+                KeyManagerFactory.getDefaultAlgorithm());
+        keys.init(keyStore, null);
+        SSLContext context = SSLContext.getInstance("TLS");
+        context.init(keys.getKeyManagers(), null, null);
+        return context.getServerSocketFactory();
     }
 
     /**
@@ -315,6 +408,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (localMcp != null) {
+            localMcp.stop();
+        }
         webView.destroy();
         super.onDestroy();
     }
@@ -513,6 +609,24 @@ public class MainActivity extends Activity {
     private class AndroidBridge {
 
         private final Map<String, PendingExport> pending = new ConcurrentHashMap<>();
+
+        /**
+         * The on-phone MCP pairing, as JSON for Settings to show and fill
+         * in: the model's HTTPS address, the token both ends present, the
+         * page's WebSocket port, and the certificate fingerprint the
+         * client pins. Null when the server did not start. The token is
+         * base64url and the fingerprint hex, so neither needs escaping.
+         */
+        @JavascriptInterface
+        public String localMcpInfo() {
+            if (localMcp == null || localMcpToken == null || localMcpFingerprint == null) {
+                return null;
+            }
+            return "{\"url\":\"https://127.0.0.1:" + LocalMcpServer.MCP_PORT + "/mcp\""
+                    + ",\"token\":\"" + localMcpToken + "\""
+                    + ",\"pagePort\":" + LocalMcpServer.PAGE_PORT
+                    + ",\"fingerprint\":\"" + localMcpFingerprint + "\"}";
+        }
 
         /** The page's chassis, light or dark: paint the bar strips to match. */
         @JavascriptInterface

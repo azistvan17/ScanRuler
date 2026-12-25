@@ -12,6 +12,9 @@ interface ScanRulerAndroidBridge {
   /** The chassis the page is wearing, so the shell paints the strips
    *  behind the system bars the same colour (state/prefsStore). */
   setDarkChassis(dark: boolean): void
+  /** The on-phone MCP server's pairing as JSON — { url, token, pagePort,
+   *  fingerprint } — or null when it did not start (Settings → Agents). */
+  localMcpInfo(): string | null
   saveFileBegin(name: string, mimeType: string): string
   saveFileChunk(token: string, base64: string): void
   saveFileEnd(token: string): void
