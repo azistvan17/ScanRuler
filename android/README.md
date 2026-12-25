@@ -52,6 +52,32 @@ to the web app are the ones listed in `../CHANGELOG.md` under Unreleased.
   stock scanruler-mcp widened by hand: `SCANRULER_MCP_HOST` to listen
   beyond loopback and `--allow-origin https://scanruler.local` to accept
   this app's origin. Everything else is bundled and local.
+- The shell also runs the MCP server itself, on the phone
+  (`LocalMcpServer.java`, android6): a model running on the same phone —
+  NodeLLM, say — reaches ScanRuler over loopback with nothing leaving the
+  device. Two listeners, 127.0.0.1 only. Port 7317 is the page's end,
+  plain HTTP/WebSocket exactly as scanruler-mcp serves it, so the page
+  connects to its own shell when the agent connection is switched on with
+  the pairing Settings → Agents shows ("Pair with the on-phone MCP"
+  fills host, port and token in). Port 7318 is the model's end: MCP over
+  Streamable HTTP at `https://127.0.0.1:7318/mcp`, stateless, the compact
+  tool list a small local model can carry (`scanruler_status`,
+  `scanruler_tools`, `scanruler_batch`, and the picture commands; every
+  other command runs through the batch, or by its own tool name). HTTPS
+  because an Android MCP client may refuse cleartext even to loopback,
+  with a self-signed certificate made once in the Android keystore: the
+  client pins it by the SHA-256 fingerprint Settings shows and presents
+  the pairing token as its access token (Bearer). The token is made once
+  and kept in the app's preferences; whoever holds it and is on the phone
+  can drive the app while the connection is switched on, so it is shown
+  only in Settings. A command that takes a file takes a `path` on the
+  phone; a file a command hands back is written to the cache exports
+  folder and named in the answer; a picture comes back as an MCP image.
+  The server is dependency-free Java (its own JSON, WebSocket and HTTP),
+  tested on a desktop JDK by `tests/LocalMcpServerTest.java` — a fake
+  page and MCP calls; the TLS factory and the keystore are the shell's
+  and are not covered there, and the whole path is untested on a device
+  and against NodeLLM itself.
 
 ## Building
 
